@@ -48,7 +48,7 @@ Then add the browser to Steam as a non-Steam game and choose the "Gamepad with M
 
 - Every few minutes the world shifts into bright, saturated, slowly moving colour. "Psychedelia: gentle" in the pause menu softens it, and it is the default if your system asks for reduced motion.
 - Nearly everything can be knocked down. "Rebuild the island" puts it back.
-- The sea does end somewhere.
+- The sea does end somewhere. It also has a floor.
 
 ## How it is made
 

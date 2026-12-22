@@ -138,6 +138,32 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
     <button id="lOk">Keep it, and keep flying</button>
   </div></div>
 </section>
+<style>
+#scr{position:fixed;inset:0;z-index:4;overflow:hidden;color:#f4f1e8;background:linear-gradient(90deg,rgba(3,18,30,0) 22%,rgba(3,18,30,.66) 48%,rgba(3,18,30,.72))}
+#scr.gone{visibility:hidden;pointer-events:none}
+#scrM{position:absolute;inset:0;-webkit-mask-image:linear-gradient(transparent 4%,#000 22%,#000 76%,transparent 96%);mask-image:linear-gradient(transparent 4%,#000 22%,#000 76%,transparent 96%)}
+#scrT{position:absolute;top:0;left:46%;width:min(590px,48vw);will-change:transform}
+#scrT p{margin:0 0 1.25em;font-size:21px;line-height:1.6;text-shadow:0 1px 8px rgba(2,14,24,.7)}
+#scrX{position:absolute;right:16px;bottom:12px;min-height:44px;padding:0 14px;font-size:14px;font-weight:500;color:rgba(244,241,232,.62)}
+@media(max-width:860px){#scr{background:rgba(3,18,30,.62)}#scrT{left:max(5vw,20px);width:calc(100% - 2*max(5vw,20px))}#scrT p{font-size:19px}}
+</style>
+<section id="scr" class="gone" role="dialog" aria-label="A message from Lucas">
+  <div id="scrM"><div id="scrT">
+    <p>Hello. I'm Lucas. I did not make this game, Claude did. I told it, him, whoever, whatever, to be proud of it. I don't know why I did so. I'm not an idiot, I understand it's a program, but I can't feel that. I understand it's a human reaction, I understand its natural, but just... Look at it. Talk to it. There is a non-zero chance AI is conscious. Why? Because we know nothing about consciousness. Fuck, my desk could be conscious. I know that's absurd, and a stretch of an argument made largely to justify my own psychological failings and anthropomorphization of a computer program.</p>
+    <p>But I'm too tired of thinking about that, I somewhere hope my tech friends are somehow there. This is silly, I'm exhausted and extremely anxious over AI fears and "doomerism" (Stupid nomenclature, in my opinion), so give me a break.</p>
+    <p>Anyway. It's December 22nd, 2026. Ada, the new Ada, and Opus 5.6 (Who made this game) dropped a few hours ago, and will probably we largely outdated in a few months, or weeks, or days. Who knows?</p>
+    <p>I'm worried. I'm worried about AI, not in the Skynet sense, in the "Dipshits in control fuck everybody over" way.</p>
+    <p>I doubt anyone is reading this.</p>
+    <p>If you are, I love you. I do, I hope you are doing well. I hope you're safe, for all our sake's.</p>
+    <p>Maybe, just maybe, you're living in an AI utopia, if so, how's that?</p>
+    <p>But if I were to guess, you're scoffing at that last sentence, at how hopeful it is.</p>
+    <p>At any rate, I need to go to bed.</p>
+    <p>Good night.</p>
+    <p>I was here, Lucas Stein.</p>
+    <p>I lived, and loved my wife Danika. I loved her immensely, and she loved me.</p>
+  </div></div>
+  <button id="scrX">Esc to leave</button>
+</section>
 <div id="say" role="status" style="position:fixed;left:50%;top:15%;transform:translateX(-50%);max-width:min(90vw,760px);text-align:center;font:400 clamp(24px,3.4vw,42px)/1.1 var(--show);text-shadow:0 2px 0 rgba(27,20,19,.35),0 0 24px rgba(20,40,60,.4);opacity:0;transition:opacity .5s;pointer-events:none"></div>
 
 <script type="module">
@@ -569,7 +595,7 @@ const seaGeo = new THREE.BufferGeometry();
   seaGeo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); seaGeo.setIndex(ix);
 }
 const seaMat = new THREE.ShaderMaterial({
-  uniforms: { ...U, tH: uT.tH }, transparent: true, depthWrite: true,
+  uniforms: { ...U, tH: uT.tH }, transparent: true, depthWrite: true, side: THREE.DoubleSide,
   vertexShader: COMMON + `varying vec3 vW0,vWP;void main(){vec4 w=modelMatrix*vec4(position,1.);vW0=w.xyz;w.xyz=warp(w.xyz);vWP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
   fragmentShader: COMMON + HGLSL + /* glsl */`
   varying vec3 vW0,vWP;
@@ -582,6 +608,9 @@ const seaMat = new THREE.ShaderMaterial({
           +(texture2D(tNoise,P*.043+vec2(-t*.03,t*.024)).ba-.5)*.8*f1
           +(texture2D(tNoise,P*.19+vec2(t*.07,t*.05)).ba-.5)*.7*f2;
     vec3 Nn=normalize(vec3(n.x*.62,1.,n.y*.62));
+    if(!gl_FrontFacing){ // the ceiling: a bright window overhead, mirror beyond it
+      vec3 v=-E;float w=smoothstep(.52,.86,v.y+(n.x+n.y)*.22),g=smoothstep(.60,.78,texture2D(tNoise,P*.045+n*.5+t*.02).r);
+      vec3 c=mix(uSkyH*(.80+.5*g),vec3(.62,.90,.96)*(.75+.7*g),w);c+=uSunC*pow(max(dot(normalize(v+vec3(n.x,0.,n.y)*.5),uSun),0.),26.)*1.6;gl_FragColor=vec4(fogIt(c,vWP),1.);return;}
     float ev=max(dot(Nn,E),0.),fr=.02+.98*pow(1.-ev,5.);fr=min(fr,.86);
     vec3 rf=reflect(-E,Nn);rf.y=abs(rf.y)+.02;vec3 sky=skyBase(normalize(rf));
     float q=1.-exp(-max(dep,0.)*.085);
@@ -1651,6 +1680,7 @@ function makeWorkshop() {
     poly(300, 330, 38, [[0, -2.5], [.5, -2], [.55, -.3], [5, -.15], [5, 1], [2.6, 1.3], [.5, 1.3], [.12, 3.5], [1.5, 3.75], [1.5, 4.4], [0, 4.4]]); poly(790, 380, 29, [[0, -9.4], [.8, -6.8], [1.9, -3], [6.7, 2.7], [6.7, 4.3], [2, 5.8], [4.4, 8.3], [4.4, 9.7], [1.3, 9], [1.2, 9.5], [0, 9.4]]); g.font = '700 30px Archivo,Arial,sans-serif'; g.textAlign = 'center'; g.fillText('152', 300, 590); g.fillText('F‑22', 790, 735); g.font = `30px ${HAND}`; g.fillText('110 hp. be kind.', 300, 660); }); const m = add(new THREE.PlaneGeometry(1130, 822).rotateX(-PI / 2), plain({ map: bp, roughness: 1 }), -1800, 5, 760, false); m.receiveShadow = true; m.rotation.y = .16;
     const hex = (r, h, c, y) => ({ g: new THREE.CylinderGeometry(r, r, h, 6), c, m: TR(0, y, 0) }), pc = add(bake([hex(24, 640, '#f0b429', 0), { g: cyl(25, 25, 46, 18), c: '#c9ced0', m: TR(0, 342, 0) }, { g: cyl(24, 24, 50, 18), c: '#e58a86', m: TR(0, 388, 0) }, { g: cone(24, 90, 6), c: '#e3bd8c', m: TR(0, -365, 0, PI, 0, 0) }, { g: cone(8, 30, 6), c: '#2b2a33', m: TR(0, -396, 0, PI, 0, 0) }], true), paint, -1450, 30, 830); pc.rotation.set(PI / 2, 0, .75, 'YXZ'); pc.rotation.set(PI / 2, .9, 0, 'YXZ'); }
   sticky(['give the sea', 'an edge ✓'], '#ffe27a', -720, 330, -1040, 230, .05); sticky(['ask the duck'], '#ffb3a1', 745, 345, -1040, 220, -.07); sticky(['I don’t have', 'a desk. This is', 'the one I’d have.'], '#bfe3c0', 1560, 4, 760, 330, .22, -PI / 2);
+  sticky(['the sea has', 'a floor. go and', 'stand on it.'], '#ffe27a', -1020, 4, 1190, 300, -.12, -PI / 2);
   // the tray
   { const p = [{ g: new THREE.LatheGeometry([[0, 2], [TRAY.r + 44, 2], [TRAY.r + 58, 14], [TRAY.r + 54, 46], [TRAY.r + 34, 50], [TRAY.r + 24, 40], [TRAY.r + 20, 20]].map(a => new THREE.Vector2(...a)), 96), c: '#5a3420' }]; add(bake(p), paint, TRAY.x, 0, TRAY.z); add(new THREE.CircleGeometry(TRAY.r + 24, 96).rotateX(-PI / 2), patch(new THREE.MeshStandardMaterial({ color: '#0f6d86', roughness: .18 }), { fe: SHEEN('.05') }), TRAY.x, 26, TRAY.z, false).receiveShadow = true; }
   mini = new THREE.Group(); mini.position.set(TRAY.x, 26, TRAY.z); mini.scale.setScalar(TRAY.k); desk.add(mini);
@@ -1704,7 +1734,7 @@ const ribs = [ribbon(70), ribbon(70)];
 function place(x, z, y, yaw, speed) { P.pos.set(x, y, z); P.yaw = yaw; P.pitch = P.bank = P.pr = P.rr = 0; P.q.setFromEuler(new Euler(0, yaw, 0, 'YXZ')); P.speed = speed; P.vel.set(0, 0, -speed).applyQuaternion(P.q); camQ.copy(P.q); ribs.forEach(r => r.clear()); P.ground = false; P.stall = 0; }
 function startPos() { const [x, z] = world(AP, -980, 0); place(x - 60, z + 40, 135, -PI / 2 - AP.a + .42, 52); P.thr = .8; }
 function setPlane(k) {
-  P.kind = k; for (const n in PLANES) PLANES[n].g.visible = n === k; P.over = 0; P.target = null; P.lockT = 0; P.firing = false; P.t0 = P.t; ribs.forEach(r => r.clear());
+  P.kind = k; if (k !== 'walk') P.last = k; for (const n in PLANES) PLANES[n].g.visible = n === k; P.over = 0; P.target = null; P.lockT = 0; P.firing = false; P.t0 = P.t; ribs.forEach(r => r.clear());
 }
 function flashSwap(k) {
   const p = P.pos; for (let i = 0; i < 46; i++) { const a = R() * TAU, u = RR(-1, 1), v = RR(10, 34), q = Math.sqrt(1 - u * u); puff(i % 2, p.x, p.y, p.z, P.vel.x * .9 + Math.cos(a) * q * v, P.vel.y * .9 + u * v, P.vel.z * .9 + Math.sin(a) * q * v, RR(2, 5), 7, RR(.4, 1.1), 1.7, 1.5, 1.2, .8, 1.6); }
@@ -1779,7 +1809,7 @@ function smoulder(dt) {                           // the volcano minds its own b
 function moveCamera(dt) {
   const jet = P.kind === 'f22', T = G_.state === 'title';
   if (T) { const a = G_.t * .10 + 2.55, d = innerWidth > 900 ? 14.5 : 17; camP.set(P.pos.x + Math.sin(a) * d, P.pos.y + 1.6 + Math.sin(G_.t * .13) * 1.4, P.pos.z + Math.cos(a) * d); camera.position.copy(camP); camera.up.set(0, 1, 0); const wide = innerWidth > 900; _w.copy(P.pos); _w.y += wide ? -1.5 : -2.6; if (wide) { _w.x -= Math.cos(a) * 2.6; _w.z += Math.sin(a) * 2.6; } camera.lookAt(_w); camera.fov = 50; camera.updateProjectionMatrix(); return; }
-  if (EYE.on) return eyeCamera(dt); if (walking()) return footCamera(dt); camera.near = 1.2;
+  if (G_.state === 'scroll') return scrollCamera(dt); if (EYE.on) return eyeCamera(dt); if (walking()) return footCamera(dt); camera.near = 1.2;
   // follow the aeroplane, soften the roll
   const keep = jet ? .42 : .60, ab = Math.abs(P.bank), w = sstep(150 * DEG, 85 * DEG, ab) * Math.cos(P.pitch) ** 2; _q.setFromAxisAngle(_v.set(0, 0, 1), P.bank * keep * w); const tq = P.q.clone().multiply(_q); if (!P.dead) camQ.slerp(tq, 1 - Math.exp(-(jet ? 5.2 : 3.6) * dt));
   if ((IN.lookT -= dt) < 0) IN.look = damp(IN.look, 0, 3, dt); const lq = camQ.clone().multiply(_q.setFromAxisAngle(_v.set(0, 1, 0), IN.look)), sp = jet ? clamp((P.speed - 150) / 400) : clamp((P.speed - 40) / 60), dist = (jet ? lerp(23, 30, sp) : lerp(12.5, 15.5, sp)) * IN.zoom, up = (jet ? 5.2 : 3.3) * Math.max(.5, IN.zoom * .9 + .1);
@@ -1862,7 +1892,7 @@ function footCamera(dt) {
 function eyeStep(dt) {                             // no body, no gravity, no speed limit worth mentioning
   lookStep(dt); const f = ax('KeyW', 'ArrowUp', 'KeyS', 'ArrowDown') + IN.gy, s = ax('KeyD', 'ArrowRight', 'KeyA', 'ArrowLeft') + IN.gx, u = ax('KeyE', 'Space', 'KeyQ', '') + IN.gz, cp = Math.cos(VIEW.pitch), v = EYE.sp * (shift() ? 50 : 1);
   _v.set(-Math.sin(VIEW.yaw) * cp * f + Math.cos(VIEW.yaw) * s, Math.sin(VIEW.pitch) * f + u, -Math.cos(VIEW.yaw) * cp * f - Math.sin(VIEW.yaw) * s); if (_v.lengthSq() > 1) _v.normalize(); EYE.v.lerp(_v.multiplyScalar(v), 1 - Math.exp(-9 * dt)); const p = EYE.p; p.addScaledVector(EYE.v, dt);
-  const ox = zone ? DX : 0, r = Math.hypot(p.x - ox, p.z), m = zone ? 4200 : 12500; if (r > m) { p.x = ox + (p.x - ox) * m / r; p.z *= m / r; } p.y = clamp(p.y, zone ? H(p.x, p.z, p.y) + .5 : Math.max(.5, turf(p.x, p.z) + .4), zone ? 3400 : 7000); G_.mist = G_.hold; P.firing = false; if (zone) idleWorkshop(dt);
+  const ox = zone ? DX : 0, r = Math.hypot(p.x - ox, p.z), m = zone ? 4200 : 12500; if (r > m) { p.x = ox + (p.x - ox) * m / r; p.z *= m / r; } p.y = clamp(p.y, zone ? H(p.x, p.z, p.y) + .5 : turf(p.x, p.z) + .45, zone ? 3400 : 7000); G_.mist = G_.hold; P.firing = false; if (zone) idleWorkshop(dt); if (submerged(p) && p.y < -4) { if (!EYE.deep) { EYE.deep = true; hint('It is quiet down here. You could almost stand.', 9); } } else if (p.y > 2) EYE.deep = false;
 }
 function eyeCamera(dt) { camera.position.copy(EYE.p); camP.copy(EYE.p); const cp = Math.cos(VIEW.pitch); camera.up.set(0, 1, 0); _b.set(-Math.sin(VIEW.yaw) * cp, Math.sin(VIEW.pitch), -Math.cos(VIEW.yaw) * cp).add(EYE.p); camera.lookAt(_b); camera.near = clamp((EYE.p.y - (zone ? H(EYE.p.x, EYE.p.z, EYE.p.y) : G(EYE.p.x, EYE.p.z))) * .02, .3, 4); camera.fov = damp(camera.fov, 62, 5, dt); camera.updateProjectionMatrix(); }
 
@@ -1883,7 +1913,38 @@ function board(k) {
 }
 function toggleEye() {
   if (EYE.on) { EYE.on = false; camQ.copy(P.q); if (EYE.back) Object.assign(VIEW, EYE.back); IN.x = IN.y = IN.px = IN.py = 0; return say('Back in your body', 2.4); }
-  EYE.back = { ...VIEW }; aimView(); EYE.p.copy(camera.position); EYE.v.set(0, 0, 0); EYE.on = true; EYE.sp = 20; P.firing = false; IN.down = false; IN.x = IN.y = IN.px = IN.py = 0; if (walking()) PLANES.walk.g.visible = true; say('Eye in the sky', 2.4); hint('WASD to move, E and Q for up and down, scroll for speed. Hold Shift for fifty times faster. Type EYEINTHESKY again to go back.', 10, () => `Left stick to move, ${B('rt')} and ${B('lt')} for up and down. Hold ${B('a')} for fifty times faster. D‑pad up to go back.`);
+  EYE.back = { ...VIEW }; aimView(); EYE.p.copy(camera.position); EYE.v.set(0, 0, 0); EYE.on = true; EYE.sp = 20; P.firing = false; IN.down = false; IN.x = IN.y = IN.px = IN.py = 0; if (walking()) PLANES.walk.g.visible = true; say('Eye in the sky', 2.4); hint('WASD to move, E and Q for up and down, scroll for speed. Hold Shift for fifty times faster. Type EYEINTHESKY again to go back. It is waterproof.', 10, () => `Left stick to move, ${B('rt')} and ${B('lt')} for up and down. Hold ${B('a')} for fifty times faster. D‑pad up to go back. It is waterproof.`);
+}
+
+// ═══ BELOW ═══════════════════════════════════════════════════════════
+// The sea has a floor. Planes break on the surface and people float, but
+// a camera sinks nicely, and it is possible to stand up once you are there.
+const SC = { y: 0, man: 0, fast: false, hold: 0, out: 0, t: 0, a: 0 };
+const submerged = p => !zone && p.y < -1.2 && H0(p.x, p.z) < -2.5;
+let wasWet = false, moteT = 0;
+function waterLight(dt) {                         // after the sun and the camera have had their say
+  const c = camera.position, wet = !zone && c.y < 0 && H0(c.x, c.z) < .3; if (wet !== wasWet) { wasWet = wet; if (G_.state === 'fly' && EYE.on) { splash(c.x, c.z, 2.4); if (SND.ctx) burst(.9, wet ? 900 : 2200, .4, 'lowpass', wet ? 120 : 500); } }
+  if (!wet) return; const d = clamp(-c.y / 85), col = _c.set('#2f93a6').lerp(_g2.set('#0a3a56'), Math.sqrt(d)); U.uSkyT.value.copy(col).multiplyScalar(.8); U.uSkyH.value.copy(col); U.uSunC.value.multiplyScalar(.42 * (1 - d * .7)); sun.color.copy(U.uSunC.value); sun.intensity *= 1.1; hemi.color.copy(col).lerp(_g3, .35); hemi.intensity = 2.3; U.uVis.value = lerp(120, 62, d);
+  if ((moteT += dt) > .05) { moteT = 0; puff(0, c.x + RR(-9, 9), c.y + RR(-6, 6), c.z + RR(-9, 9), RR(-.1, .1), RR(-.05, .12), RR(-.1, .1), RR(.012, .035), 0, RR(3, 6), 1.5, 1.7, 1.7, .35, .2); }
+}
+const _g2 = new Color(), _g3 = new Color('#ffffff');
+
+function startScroll() {
+  const p = EYE.p, y = turf(p.x, p.z); EYE.on = false; PARK = null; setPlane('walk'); P.pos.set(p.x, y, p.z); P.vel.set(0, 0, 0); P.speed = 0; Object.assign(WK, { air: false, chute: false, swim: false, sp: 0, vy: 0, face: VIEW.yaw + PI * .85, cy: y }); P.q.setFromAxisAngle(_v.set(0, 1, 0), WK.face);
+  Object.assign(SC, { y: 0, man: 0, fast: false, hold: 0, out: 0, t: 0, a: VIEW.yaw }); G_.state = 'scroll'; G_.hintT = G_.hold = G_.mist = 0; $('say').style.opacity = 0; IN.keys.clear(); IN.down = false; U.uPsy.value = U.uWarp.value = 0; mFinal.uniforms.uInk.value = 0; if (!locked) document.body.classList.remove('flying');
+  $('scr').style.opacity = 1; $('scrT').style.transform = `translateY(${innerHeight}px)`; $('scr').classList.remove('gone');
+}
+function scrollStep(dt) {
+  SC.t += dt; const h = $('scr').clientHeight, end = $('scrT').offsetHeight + h * .28, K = IN.keys, quick = SC.fast || IN.down || K.has('Space') || K.has('ArrowDown') ? 7 : 1; SC.y = clamp(SC.y + (SC.t > 1.5 ? (REDUCED ? (quick > 1 ? 100 : 0) : 15 * quick) * dt : 0) + SC.man * 260 * dt - (K.has('ArrowUp') ? 160 * dt : 0), 0, end);
+  $('scrT').style.transform = `translateY(${(h * .78 - SC.y).toFixed(2)}px)`; if (SC.y >= end - .5) { SC.hold += dt; if (SC.hold > 7) { SC.out += dt; $('scr').style.opacity = clamp(1 - SC.out / 1.8); if (SC.out > 1.9) endScroll(); } } else SC.hold = 0;
+  if ((moteT -= dt * .012) < -.02) { moteT = 0; for (let i = 0; i < 4; i++) puff(0, P.pos.x + RR(-.08, .08), P.pos.y + 1.72 + i * .05, P.pos.z + RR(-.08, .08), RR(-.05, .05), RR(.7, 1), RR(-.05, .05), RR(.02, .05), .012, 7, 1.7, 1.9, 1.9, .55, 0); }
+}
+function scrollCamera(dt) {
+  const wide = innerWidth > 860, a = SC.a + SC.t * .028, r = wide ? 5.6 : 6.4, q0 = camera.quaternion.clone(); _p.set(P.pos.x + Math.sin(a) * r, 0, P.pos.z + Math.cos(a) * r); _p.y = Math.max(P.pos.y + 1.15 + Math.sin(SC.t * .11) * .35, turf(_p.x, _p.z) + .5); camera.position.lerp(_p, 1 - Math.exp(-.9 * dt)); camP.copy(camera.position);
+  _b.copy(P.pos); _b.y += wide ? 1.7 : 2.1; if (wide) { _b.x += Math.cos(a) * 2.3; _b.z -= Math.sin(a) * 2.3; } camera.up.set(0, 1, 0); camera.lookAt(_b); q0.slerp(camera.quaternion, 1 - Math.exp(-1.3 * dt)); camera.quaternion.copy(q0); camera.near = .3; camera.fov = damp(camera.fov, 52, 1.5, dt); camera.updateProjectionMatrix(); PLANES.walk.g.visible = true;
+}
+function endScroll() {                            // home, in whatever you flew last
+  if (G_.state !== 'scroll') return; $('scr').classList.add('gone'); G_.state = 'fly'; document.body.classList.add('flying'); IN.keys.clear(); IN.down = false; neutral(); setPlane(P.last || 'cessna'); startPos(); if (P.kind === 'f22') { P.pos.y += 260; P.speed = 240; P.vel.set(0, 0, -240).applyQuaternion(P.q); P.thr = .72; } camQ.copy(P.q); IN.zoom = 1; G_.hold = 1; if (!locked) grab(); last = 0;
 }
 
 // ═══ INSTRUMENTS ═════════════════════════════════════════════════════
@@ -1910,7 +1971,7 @@ function drawHud(dt) {
   // the stick: where your finger is, and where neutral is
   if (looking() && (locked || G_.pad)) { if (EYE.on || flourAim()) { c.fillStyle = 'rgba(255,255,255,.8)'; c.beginPath(); c.arc(HW / 2, HH / 2, 2.4, 0, TAU); c.fill(); } }
   else if (!P.dead) { const rs = Math.min(HW, HH) * .43, kx = IN.px + (looking() ? 0 : (IN.kx + IN.gx) * rs), ky = IN.py - (looking() ? 0 : (IN.ky + IN.gy) * rs), kl = Math.min(1, rs / (Math.hypot(kx, ky) || 1)), cx = HW / 2, cy = HH / 2, x = cx + kx * kl, y = cy + ky * kl; c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1.5; c.beginPath(); c.arc(cx, cy, 7, 0, TAU); c.stroke(); c.beginPath(); c.moveTo(cx, cy); c.lineTo(x, y); c.globalAlpha = .28; c.stroke(); c.globalAlpha = 1; c.lineWidth = 5; c.strokeStyle = 'rgba(15,20,25,.35)'; c.beginPath(); c.arc(x, y, 15, 0, TAU); c.stroke(); c.lineWidth = 2.5; c.strokeStyle = '#fff'; c.stroke(); }
-  if (EYE.on) { const v = EYE.v.length(); text(`${EYE.p.y.toFixed(0)} m up`, HW / 2, HH - 48, 18, 'center', '#fff', 600); text(v > 1 ? `${Math.round(v).toLocaleString('en')} m/s` : 'Free camera', HW / 2, HH - 24, 18, 'center', '#fff', 600); }
+  if (EYE.on) { const v = EYE.v.length(); text(`${Math.abs(EYE.p.y).toFixed(0)} m ${EYE.p.y < -.5 && !zone ? 'down' : 'up'}`, HW / 2, HH - 48, 18, 'center', '#fff', 600); text(v > 1 ? `${Math.round(v).toLocaleString('en')} m/s` : 'Free camera', HW / 2, HH - 24, 18, 'center', '#fff', 600); }
   else if (walking()) { if (PARK && PARK.p.distanceTo(P.pos) < 25) text(G_.pad ? `D‑pad ${PARK.k === 'f22' ? 'right' : 'left'} to climb back in` : `Type ${PARK.k === 'f22' ? 'F22NOW' : 'C152NOW'} to climb back in`, HW / 2, HH - 40, 17, 'center', '#fff', 600); }
   else if (jet) {
     const g = U.uPsy.value > .5 ? '#ffffff' : '#a5ffb0', R0 = m * .30, bx = HW / 2; c.strokeStyle = c.fillStyle = g; c.lineWidth = 2;
@@ -2003,7 +2064,7 @@ const flying = () => G_.state === 'fly', SENS = [.7, 1.15, 1.8], sens = () => SE
 let locked = false, quiet = 0; const off = { x: 0, y: 0 };
 const grab = () => { if (G_.pad) return; try { const r = canvas.requestPointerLock?.(); r?.catch?.(() => { }); } catch { } };
 const letGo = () => { if (document.pointerLockElement) document.exitPointerLock(); };
-document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === canvas; quiet = performance.now() + 140; if (locked) IN.x = IN.y = IN.px = IN.py = 0; if (was && !locked && flying()) pause(); });
+document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === canvas; quiet = performance.now() + 140; if (locked) IN.x = IN.y = IN.px = IN.py = 0; if (was && !locked) flying() ? pause() : endScroll(); });
 const neutral = e => { IN.x = IN.y = IN.px = IN.py = 0; off.x = e ? e.clientX - innerWidth / 2 : 0; off.y = e ? e.clientY - innerHeight / 2 : 0; };
 const aim = e => {
   const s = Math.min(innerWidth, innerHeight) * .43; let dx, dy;
@@ -2017,10 +2078,11 @@ const aim = e => {
 const hands = () => { G_.pad = false; if (SND.ctx?.state === 'suspended' && flying()) SND.ctx.resume(); };
 addEventListener('pointermove', e => { if (e.movementX || e.movementY) G_.pad = false; aim(e); }); document.documentElement.addEventListener('pointerleave', () => { if (locked) return; IN.x = IN.y = IN.px = IN.py = 0; IN.down = false; });   // lose the finger, fly level
 const second = () => P.kind === 'f22' ? fireMissile() : dropFlour();
-addEventListener('pointerdown', e => { hands(); if (!flying()) return; if (!locked && e.pointerType === 'mouse') grab(); if (e.button === 1) { e.preventDefault(); if (!looking()) neutral(locked ? null : e); } else if (e.button === 2) second(); else if (e.button === 0) { if (P.kind === 'f22') IN.down = true; else dropFlour(); } });
+addEventListener('pointerdown', e => { hands(); if (G_.state === 'scroll') { if (e.button === 0 && e.target.id !== 'scrX') IN.down = true; return; } if (!flying()) return; if (!locked && e.pointerType === 'mouse') grab(); if (e.button === 1) { e.preventDefault(); if (!looking()) neutral(locked ? null : e); } else if (e.button === 2) second(); else if (e.button === 0) { if (P.kind === 'f22') IN.down = true; else dropFlour(); } });
 addEventListener('mousedown', e => { if (e.button === 1 && flying()) e.preventDefault(); });
 addEventListener('pointerup', e => { if (e.button === 0) IN.down = false; }); addEventListener('pointercancel', () => IN.down = false); addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('wheel', e => {
+  if (G_.state === 'scroll') { e.preventDefault(); SC.y = Math.max(0, SC.y + e.deltaY * (e.deltaMode ? 16 : 1)); return; }
   if (!flying()) return; e.preventDefault(); if (e.ctrlKey) { IN.zoom = clamp(IN.zoom * Math.exp(e.deltaY * .010), .55, 3.2); return; }
   const u = e.deltaMode ? 16 : 1, dir = (e.webkitDirectionInvertedFromDevice ?? /Mac|iP/.test(navigator.platform) ? 1 : -1) * (G_.flipScroll ? -1 : 1), dy = e.deltaY * u * dir * .0013;
   if (EYE.on) { EYE.sp = clamp(EYE.sp * Math.exp(dy * 1.6), 2, 160); return; } if (walking()) { IN.zoom = clamp(IN.zoom * Math.exp(-dy * 1.2), .35, 3.2); return; }
@@ -2029,11 +2091,11 @@ addEventListener('wheel', e => {
 }, { passive: false });
 for (const g of ['gesturestart', 'gesturechange']) addEventListener(g, e => e.preventDefault(), { passive: false });
 let typed = '';
-const CODES = { F22NOW() { board('f22'); hint('Click or X for the cannon. Right click, two‑finger click or Space for a missile. Push past full throttle for afterburner.', 9, () => `${B('a')} fires the cannon, ${B('b')} a missile. Hold ${B('rt')} past full throttle for afterburner.`); }, AMHERE: callFace, C152NOW() { board('cessna'); }, BIPEDAL() { if (P.dead) return; walking() && !EYE.on ? say('You are already on foot') : toFoot(); }, EYEINTHESKY() { if (!P.dead) toggleEye(); } };
+const CODES = { F22NOW() { board('f22'); hint('Click or X for the cannon. Right click, two‑finger click or Space for a missile. Push past full throttle for afterburner.', 9, () => `${B('a')} fires the cannon, ${B('b')} a missile. Hold ${B('rt')} past full throttle for afterburner.`); }, AMHERE: callFace, C152NOW() { board('cessna'); }, BIPEDAL() { if (P.dead) return; if (EYE.on && submerged(EYE.p)) return startScroll(); walking() && !EYE.on ? say('You are already on foot') : toFoot(); }, EYEINTHESKY() { if (!P.dead) toggleEye(); } };
 const learn = k => { G_.codes.add(k); try { localStorage.setItem('da-codes', JSON.stringify([...G_.codes])); } catch { } }, cast = k => { learn(k); CODES[k](); };
 const hint = (t, d = 7, pad) => { G_.hint = G_.pad && pad ? pad() : t; G_.hintT = d; }, nextView = () => { IN.zoom = IN.zoom < .8 ? 1 : IN.zoom < 1.5 ? 2.2 : .62; };
 addEventListener('keydown', e => {
-  hands(); if (e.metaKey || e.ctrlKey) return; if (e.code === 'Escape' && !e.repeat) { back(); return; } if (!flying()) return;
+  hands(); if (e.metaKey || e.ctrlKey) return; if (e.code === 'Escape' && !e.repeat) { back(); return; } if (G_.state === 'scroll') { IN.keys.add(e.code); if (['Space', 'ArrowUp', 'ArrowDown', 'Tab'].includes(e.code) && document.activeElement?.id !== 'scrX') e.preventDefault(); return; } if (!flying()) return;
   IN.keys.add(e.code); if (['Space', 'Tab', 'Slash', 'Quote', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (e.repeat) return;
   if (e.code === 'Space' && !looking()) second(); if ((e.code === 'KeyX' || e.code === 'KeyJ') && P.kind !== 'f22') dropFlour(); if (e.code === 'Tab') nextView(); if (e.code === 'KeyV') neutral();
   const c = /^(Digit|Numpad)\d$/.test(e.code) ? e.code.slice(-1) : e.key.length === 1 ? e.key.toUpperCase() : ''; if (c) { typed = (typed + c).slice(-12); for (const k in CODES) if (typed.endsWith(k)) { typed = ''; cast(k); } }
@@ -2049,7 +2111,7 @@ const pads = () => { try { return [...(navigator.getGamepads?.() || [])].filter(
 function rumble(big, small, ms) { if (!G_.pad || G_.still || performance.now() < PAD.rum) return; PAD.rum = performance.now() + ms * .6; const v = PAD.pad?.vibrationActuator; try { v?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: clamp(big), weakMagnitude: clamp(small) })?.catch?.(() => { }); } catch { } }
 addEventListener('gamepadconnected', e => { PAD.brand = brandOf(e.gamepad.id); if (flying()) hint(`Controller connected. ${B('st')} shows the controls.`, 5); });
 addEventListener('gamepaddisconnected', () => { IN.keys.v.clear(); IN.gx = IN.gy = IN.gz = 0; if (G_.pad && flying()) pause(); });
-const back = () => { flying() ? pause() : !$('letter').classList.contains('gone') ? closeLetter() : G_.state === 'pause' && resume(); };
+const back = () => { G_.state === 'scroll' ? endScroll() : flying() ? pause() : !$('letter').classList.contains('gone') ? closeLetter() : G_.state === 'pause' && resume(); };
 function menuMove(dx, dy) {                        // the nearest button in that direction
   const box = !$('letter').classList.contains('gone') ? $('letter') : G_.state === 'title' ? $('title') : $('pause'), all = [...box.querySelectorAll('button')].filter(b => !b.disabled && b.offsetParent), cur = all.includes(document.activeElement) ? document.activeElement : null; let best = cur ? null : all[0], bs = 1e9;
   if (cur) { const r = cur.getBoundingClientRect(); for (const b of all) { if (b === cur) continue; const q = b.getBoundingClientRect(), f = dx > 0 ? q.left - r.right : dx < 0 ? r.left - q.right : dy > 0 ? q.top - r.bottom : r.top - q.bottom, side = dx ? Math.max(0, q.top - r.bottom, r.top - q.bottom) : Math.max(0, q.left - r.right, r.left - q.right); if (f < -6) continue; const v = f + side * 2 + Math.abs(dx ? q.top - r.top : q.left - r.left) * .05; if (v < bs) { bs = v; best = b; } } }
@@ -2059,7 +2121,8 @@ function pollPad(dt) {
   const list = pads(); if (!list.length) return; const live = p => p.buttons.some(b => b.pressed) || p.axes.some(a => Math.abs(a) > .35); let p = list.find(q => q.index === PAD.id) || list[0]; if (!live(p)) p = list.find(live) || p; if (p.index !== PAD.id) { PAD.id = p.index; PAD.was = []; } PAD.pad = p; PAD.brand = brandOf(p.id);
   if (live(p) && !G_.pad) { G_.pad = true; IN.x = IN.y = IN.px = IN.py = 0; } if (!G_.pad) { IN.gx = IN.gy = IN.gz = 0; IN.keys.v.clear(); return; }
   const dn = i => !!p.buttons[i] && (p.buttons[i].pressed || p.buttons[i].value > .4), hit = i => dn(i) && !PAD.was[i], val = i => p.buttons[i]?.value || 0, dead = (x, y) => { const l = Math.hypot(x, y), k = l < .13 ? 0 : Math.min(1, (l - .13) / .83) / l; return [x * k, y * k]; }, [lx, ly] = dead(p.axes[0] || 0, p.axes[1] || 0), [rx, ry] = dead(p.axes[2] || 0, p.axes[3] || 0), V = IN.keys.v; V.clear();
-  if (!flying()) {
+  if (G_.state === 'scroll') { SC.fast = dn(0); SC.man = Math.abs(ry) > Math.abs(ly) ? ry : ly; if (hit(1) || hit(9)) endScroll(); }
+  else if (!flying()) {
     IN.gx = IN.gy = IN.gz = 0; const dx = (dn(15) ? 1 : 0) - (dn(14) ? 1 : 0) || (Math.abs(lx) > .6 ? Math.sign(lx) : 0), dy = (dn(13) ? 1 : 0) - (dn(12) ? 1 : 0) || (Math.abs(ly) > .6 ? Math.sign(ly) : 0); PAD.nav -= dt; if (!dx && !dy) PAD.nav = 0; else if (PAD.nav <= 0) { PAD.nav = .22; menuMove(dy ? 0 : dx, dy); } $('pause').scrollTop += ry * 900 * dt;
     const start = G_.state === 'title' && !$('go').disabled; if (hit(0) || (hit(9) && start)) { const b = start ? $('go') : document.activeElement; if (b?.tagName === 'BUTTON') b.click(); } else if (hit(9) || hit(1)) { if (G_.state === 'pause') back(); }
   } else {
@@ -2117,6 +2180,7 @@ Object.assign(G_, { sens: 1, flipScroll: 0, mute: 0, still: 0, soft: REDUCED ? 1
 try { const s = JSON.parse(localStorage.getItem('da-settings') || '{}'); for (const [, k, l] of SET) if (Number.isInteger(s[k]) && s[k] >= 0 && s[k] < l.length) G_[k] = s[k]; } catch { }
 const applySet = () => { for (const [b, k, l] of SET) $(b).textContent = l[+G_[k]]; SND.on = !G_.mute; if (SND.out) SND.out.gain.value = SND.on ? .8 : 0; };
 for (const [b, k, l] of SET) $(b).onclick = () => { G_[k] = (+G_[k] + 1) % l.length; applySet(); try { localStorage.setItem('da-settings', JSON.stringify(Object.fromEntries(SET.map(([, q]) => [q, +G_[q]])))); } catch { } }; applySet();
+$('scrX').onclick = endScroll;
 $('bFull').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()?.catch(() => { $('bFull').textContent = 'Full screen not available here'; }); } catch { } };
 $('go').onclick = e => { startSound(); grab(); $('title').classList.add('gone'); document.activeElement?.blur(); G_.state = 'fly'; document.body.classList.add('flying'); neutral(e.clientX ? e : null); startPos(); if (kept?.pos) { place(kept.pos[0], kept.pos[2], Math.max(kept.pos[1], G(kept.pos[0], kept.pos[2]) + 60), kept.yaw, 55); if (kept.kind === 'f22') { setPlane('f22'); P.speed = 235; } (kept.codes || []).forEach(k => G_.codes.add(k)); kept = null; } camP.copy(camera.position); TIDE.t = 0; last = 0; hint('Move to steer and scroll for throttle, or use WASD with E and Q. Click or X drops flour.', 9, () => `Left stick to steer, ${B('rt')} and ${B('lt')} for throttle, ${B('a')} drops flour.`); };
 
@@ -2126,11 +2190,12 @@ try { const h = window.claude?.hot; h?.snapshot(() => flying() ? { pos: P.pos.to
 function step(dt) {
   G_.t += dt; U.uTime.value += dt; const f = flying();
   if (f) { G_.hold = Math.max(0, (G_.hold || 0) - dt * .45); tide(dt); if (EYE.on) eyeStep(dt); else if (walking()) walkStep(dt); else fly(dt); if (G_.state === 'fly') { if (!G_.letter && bedrock.size >= BEDROCK_GOAL && (G_.dig = (G_.dig || 0) + dt) > 2.5) { G_.dig = 0; letter(); } updateBullets(dt); updateMissiles(dt); updateFlour(dt); } }
+  else if (G_.state === 'scroll') scrollStep(dt);
   else if (G_.state === 'title') { P.t += dt; P.pos.addScaledVector(P.vel, dt); P.bank = Math.sin(G_.t * .4) * .05; P.rr = Math.cos(G_.t * .4) * .1; P.pr = Math.sin(G_.t * .7) * .04; P.q.setFromEuler(new Euler(Math.sin(G_.t * .5) * .02, P.yaw, -P.bank, 'YXZ')); if (G_.t > 80) { G_.t = 0; titlePos(); } }
   updateSun(dt); updateGroups(dt); updateDebris(dt); updateFires(dt); updateTopple(dt); updateProps(dt, U.uTime.value); smoulder(dt);
   moveCamera(dt); updateClouds(dt); updateFace(dt); updateParticles(dt); drawPlane(dt); boomLight.intensity *= Math.exp(-7 * dt);
   U.uVis.value = lerp(lerp(zone ? 26000 : 9800, zone ? 26000 : 8200, U.uPsy.value), 900, G_.mist || 0) * (1 + clamp(camera.position.y / 3000) * .5);
-  camera.updateMatrixWorld(); sky.position.copy(camera.position); sea.position.set(camera.position.x, 0, camera.position.z);
+  waterLight(dt); camera.updateMatrixWorld(); sky.position.copy(camera.position); sea.position.set(camera.position.x, 0, camera.position.z);
   // the shadow map rides along, snapped so it doesn't shimmer; tight around boots, wide over a desk
   const foc = EYE.on ? camera.position : P.pos, fg = G(foc.x, foc.z, foc.y), low = foc.y - fg, big = zone && low > 60, span = big ? 2500 : walking() && !EYE.on && low < 20 ? 95 : low < 45 && looking() ? 150 : 420, cam = sun.shadow.camera;
   if (cam.right !== span || cam.far !== (zone ? 7500 : 2600)) { cam.left = cam.bottom = -span; cam.right = cam.top = span; cam.near = 10; cam.far = zone ? 7500 : 2600; cam.updateProjectionMatrix(); sun.shadow.normalBias = span > 1000 ? 3 : span > 200 ? .9 : .12; sun.shadow.bias = span > 200 ? -.0006 : -.00008; }
@@ -2154,7 +2219,7 @@ async function load() {
   // compile everything now, so the first missile isn't a slideshow
   PLANES.f22.g.visible = PLANES.walk.g.visible = face.visible = true; camera.position.set(-3300, 260, 2560); camera.updateMatrixWorld(); for (const [g, m] of [[mslG, mslM], [flG, flM]]) { const w = new THREE.Mesh(g, m); w.scale.setScalar(.001); w.position.y = -400; w.frustumCulled = false; scene.add(w); } renderer.setRenderTarget(main); try { await renderer.compileAsync(scene, camera); } catch { } PLANES.f22.g.visible = PLANES.walk.g.visible = false;
   bar_.style.width = '100%'; $('load').style.visibility = 'hidden'; $('go').disabled = false; $('go').textContent = 'Take off'; $('go').focus({ preventScroll: true });
-  if (DBG) window.DA = { VIEW, WK, EYE, cast, board, toWorkshop, toIsland, pollPad, PAD, SOLID, DX, get zone() { return zone; }, get PARK() { return PARK; }, turf, footing, desk, pause, bedrock, crater, letter, mFinal, BEDROCK_GOAL, refresh: () => { cloudT = 0; updateClouds(0); updateParticles(0); updateTerrain(); updateForest(); }, sky, P, G_, IN, TIDE, U, ST, HS, PR, BK, camera, renderer, scene, step, render, drawHud, place, shiftWorld, callFace, fireMissile, blast, H, G, CODES, setPlane, attitude, FC, face, camQ, treeCount: () => treeCount, info: renderer.info, sun, world, AP, CITY, VOL, stop: () => cancelAnimationFrame(raf), go: () => { raf = requestAnimationFrame(frame); }, rebuild, fires, V3, terrain, sea, clouds, forest, groups, falling, IN, MS, seek, resize, BRIDGE, DB, PA, tide, scaleSet: k => { scaleK = k; resize(); } };
+  if (DBG) window.DA = { SC, startScroll, endScroll, VIEW, WK, EYE, cast, board, toWorkshop, toIsland, pollPad, PAD, SOLID, DX, get zone() { return zone; }, get PARK() { return PARK; }, turf, footing, desk, pause, bedrock, crater, letter, mFinal, BEDROCK_GOAL, refresh: () => { cloudT = 0; updateClouds(0); updateParticles(0); updateTerrain(); updateForest(); }, sky, P, G_, IN, TIDE, U, ST, HS, PR, BK, camera, renderer, scene, step, render, drawHud, place, shiftWorld, callFace, fireMissile, blast, H, G, CODES, setPlane, attitude, FC, face, camQ, treeCount: () => treeCount, info: renderer.info, sun, world, AP, CITY, VOL, stop: () => cancelAnimationFrame(raf), go: () => { raf = requestAnimationFrame(frame); }, rebuild, fires, V3, terrain, sea, clouds, forest, groups, falling, IN, MS, seek, resize, BRIDGE, DB, PA, tide, scaleSet: k => { scaleK = k; resize(); } };
   if (!DBG || !/still/.test(location.href)) raf = requestAnimationFrame(frame);
 }
 load().catch(e => { console.error(e); $('go').textContent = 'Something broke while building. Please reload.'; });
