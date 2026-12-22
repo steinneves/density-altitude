@@ -82,6 +82,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
         <button id="bShift">Shift the world now</button>
         <button id="bFix">Rebuild the island</button>
         <button id="bInv">Pitch: ring up, nose up</button>
+        <button id="bYaw">Yaw: ring right, turn right</button>
         <button id="bScr">Scroll throttle: normal</button>
         <button id="bSnd">Sound: on</button>
         <button id="bSoft">Psychedelia: full</button>
@@ -1535,7 +1536,7 @@ function updateFlour(dt) {
 
 // ═══ FLYING ══════════════════════════════════════════════════════════
 const PLANES = {};
-const G_ = { state: 'load', dmg: 0, flour: 0, codes: new Set(), inv: false, soft: false, t: 0 };
+const G_ = { state: 'load', dmg: 0, flour: 0, codes: new Set(), inv: false, invX: false, soft: false, t: 0 };
 const P = { kind: 'cessna', pos: new V3(), q: new Q4(), vel: new V3(), speed: 52, thr: .78, over: 0, boost: false, yaw: 0, pitch: 0, bank: 0, pr: 0, rr: 0, stall: 0, dead: 0, t: 0, firing: false, lockT: 0, target: null, aimP: null, msl: 8, mslCd: 0, mslR: 0, rounds: 480, gunR: 0, ground: false, vs: 0, g: 1, gcas: 0, turb: new V3() };
 const IN = { x: 0, y: 0, sx: 0, sy: 0, down: false, keys: new Set(), look: 0, lookT: 0, zoom: 1, kx: 0, ky: 0, px: 0, py: 0 };
 const fwd = new V3(0, 0, -1), rgt = new V3(1, 0, 0), upv = new V3(0, 1, 0), camQ = new Q4(), camP = new V3();
@@ -1566,7 +1567,7 @@ function fly(dt) {
   P.t += dt; if (P.dead) { P.dead -= dt; P.vel.multiplyScalar(Math.exp(-3 * dt)); if (P.dead <= 0) respawn(); return; }
   // stick: cursor, or arrow keys if you insist
   const K = IN.keys, kx = (K.has('ArrowRight') ? 1 : 0) - (K.has('ArrowLeft') ? 1 : 0), ky = (K.has('ArrowUp') ? 1 : 0) - (K.has('ArrowDown') ? 1 : 0); IN.kx = damp(IN.kx, kx, 5, dt); IN.ky = damp(IN.ky, ky, 5, dt);
-  const curve = v => { const a = Math.abs(v), d = .055; return a < d ? 0 : Math.sign(v) * ((a - d) / (1 - d)) ** 1.35; }, tx = clamp(curve(IN.x) + IN.kx, -1, 1), ty = clamp(curve(IN.y) + IN.ky, -1, 1) * (G_.inv ? -1 : 1); IN.sx = damp(IN.sx, tx, 11, dt); IN.sy = damp(IN.sy, ty, 11, dt); const sx = IN.sx, sy = IN.sy, jet = P.kind === 'f22';
+  const curve = v => { const a = Math.abs(v), d = .055; return a < d ? 0 : Math.sign(v) * ((a - d) / (1 - d)) ** 1.35; }, tx = clamp(curve(IN.x) + IN.kx, -1, 1) * (G_.invX ? -1 : 1), ty = clamp(curve(IN.y) + IN.ky, -1, 1) * (G_.inv ? -1 : 1); IN.sx = damp(IN.sx, tx, 11, dt); IN.sy = damp(IN.sy, ty, 11, dt); const sx = IN.sx, sy = IN.sy, jet = P.kind === 'f22';
   if (K.has('Equal') || K.has('NumpadAdd')) P.thr = clamp(P.thr + dt * .5); if (K.has('Minus') || K.has('NumpadSubtract')) { P.thr = clamp(P.thr - dt * .5); P.over = 0; }
   P.boost = K.has('ShiftLeft') || K.has('ShiftRight') || (jet && P.over >= 1);
   const alt = Math.max(0, P.pos.y), thin = Math.exp(-alt / 9000);
@@ -1780,7 +1781,7 @@ function letter() {                               // only for those who really d
 const closeLetter = e => { $('letter').classList.add('gone'); resume(e); }; $('lOk').onclick = closeLetter; $('bLetter').onclick = letter;
 try { G_.found = localStorage.getItem('da-letter') === '1'; } catch { }
 $('resume').onclick = resume; $('bShift').onclick = e => { resume(e); shiftWorld(); }; $('bFix').onclick = e => { rebuild(); resume(e); say('Good as new'); }; $('bCessna').onclick = e => { resume(e); CODES.C152NOW(); };
-$('bInv').onclick = e => { G_.inv = !G_.inv; e.target.textContent = G_.inv ? 'Pitch: ring down, nose up' : 'Pitch: ring up, nose up'; }; $('bScr').onclick = e => { G_.flipScroll = !G_.flipScroll; e.target.textContent = G_.flipScroll ? 'Scroll throttle: reversed' : 'Scroll throttle: normal'; }; $('bSnd').onclick = e => { SND.on = !SND.on; if (SND.out) SND.out.gain.value = SND.on ? .8 : 0; e.target.textContent = SND.on ? 'Sound: on' : 'Sound: off'; };
+$('bInv').onclick = e => { G_.inv = !G_.inv; e.target.textContent = G_.inv ? 'Pitch: ring down, nose up' : 'Pitch: ring up, nose up'; }; $('bYaw').onclick = e => { G_.invX = !G_.invX; e.target.textContent = G_.invX ? 'Yaw: ring left, turn right' : 'Yaw: ring right, turn right'; }; $('bScr').onclick = e => { G_.flipScroll = !G_.flipScroll; e.target.textContent = G_.flipScroll ? 'Scroll throttle: reversed' : 'Scroll throttle: normal'; }; $('bSnd').onclick = e => { SND.on = !SND.on; if (SND.out) SND.out.gain.value = SND.on ? .8 : 0; e.target.textContent = SND.on ? 'Sound: on' : 'Sound: off'; };
 const setSoft = v => { G_.soft = v; $('bSoft').textContent = v ? 'Psychedelia: gentle' : 'Psychedelia: full'; }; $('bSoft').onclick = () => setSoft(!G_.soft); if (REDUCED) setSoft(true);
 $('bFull').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()?.catch(() => { $('bFull').textContent = 'Full screen not available here'; }); } catch { } };
 $('go').onclick = e => { startSound(); grab(); $('title').classList.add('gone'); document.activeElement?.blur(); G_.state = 'fly'; document.body.classList.add('flying'); neutral(e.clientX ? e : null); startPos(); if (kept?.pos) { place(kept.pos[0], kept.pos[2], Math.max(kept.pos[1], G(kept.pos[0], kept.pos[2]) + 60), kept.yaw, 55); if (kept.kind === 'f22') { setPlane('f22'); P.speed = 235; } (kept.codes || []).forEach(k => G_.codes.add(k)); kept = null; } camP.copy(camera.position); TIDE.t = 0; last = 0; hint('Slide a finger to steer. Scroll with two for throttle. Press to drop flour.', 9); };
