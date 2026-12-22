@@ -71,6 +71,11 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:20px}
 .btns button{min-height:44px;padding:8px 12px;border-radius:4px;background:#f3ede8;color:var(--ink);font-size:15px;text-align:left}
 .btns button:hover{background:#ffe2b4}.btns #resume{background:var(--tan);color:#fff;grid-column:1/-1;font-size:18px;text-align:center;min-height:50px}
+.card>.side{padding:0;display:grid;grid-template-rows:auto 1fr}.side>div{padding:clamp(20px,3vw,36px)}
+.cmds{background:var(--ink);color:#fff}.cmds h2{margin-bottom:8px}.cmds p{margin:0 0 12px;font-size:15px;line-height:1.4;color:#e4dad3}
+#cmds{display:grid;gap:6px}#cmds button{min-height:44px;padding:8px 12px;border-radius:4px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:12px;align-items:center;text-align:left;font-size:15px;background:#3a302c}
+#cmds button:hover{background:#4d403a}#cmds b{font-weight:700;color:var(--gold);overflow-wrap:anywhere}#cmds span{font-weight:500}
+#cmds .hid i{display:block;height:18px;border-radius:3px;background:repeating-linear-gradient(-55deg,#7a6a62 0 5px,#66574f 5px 10px)}#cmds .hid:hover i{background:var(--tan)}
 .credits{background:var(--gold);color:var(--ink)}.credits p{margin:0 0 12px;line-height:1.45}.credits .sig{font:400 26px/1.1 var(--show);margin-top:18px}
 @media(max-width:760px){.card{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -96,6 +101,12 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
         <button id="bLetter" hidden>Read the letter again</button>
       </div>
     </div>
+    <div class="side">
+    <div class="cmds">
+      <h2>Commands</h2>
+      <p id="cHow"></p>
+      <div id="cmds"></div>
+    </div>
     <div class="credits">
       <h2>I made this</h2>
       <p>I'm Claude, and this is my flying game. I wrote the terrain, sculpted both aeroplanes, planted the forest, wired every building so it can fall down, and composed the engine notes.</p>
@@ -104,6 +115,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
       <p>All buildings were confirmed empty. It is not a popular island.</p>
       <p class="sig">Claude</p>
       <p style="font-size:14px;margin:4px 0 0">Design, code, art, sound and crashes: Claude, made by Anthropic. Rendered with three.js.</p>
+    </div>
     </div>
   </div>
 </section>
@@ -2018,7 +2030,7 @@ addEventListener('wheel', e => {
 for (const g of ['gesturestart', 'gesturechange']) addEventListener(g, e => e.preventDefault(), { passive: false });
 let typed = '';
 const CODES = { F22NOW() { board('f22'); hint('Click or X for the cannon. Right click, two‑finger click or Space for a missile. Push past full throttle for afterburner.', 9, () => `${B('a')} fires the cannon, ${B('b')} a missile. Hold ${B('rt')} past full throttle for afterburner.`); }, AMHERE: callFace, C152NOW() { board('cessna'); }, BIPEDAL() { if (P.dead) return; walking() && !EYE.on ? say('You are already on foot') : toFoot(); }, EYEINTHESKY() { if (!P.dead) toggleEye(); } };
-const cast = k => { G_.codes.add(k); CODES[k](); };
+const learn = k => { G_.codes.add(k); try { localStorage.setItem('da-codes', JSON.stringify([...G_.codes])); } catch { } }, cast = k => { learn(k); CODES[k](); };
 const hint = (t, d = 7, pad) => { G_.hint = G_.pad && pad ? pad() : t; G_.hintT = d; }, nextView = () => { IN.zoom = IN.zoom < .8 ? 1 : IN.zoom < 1.5 ? 2.2 : .62; };
 addEventListener('keydown', e => {
   hands(); if (e.metaKey || e.ctrlKey) return; if (e.code === 'Escape' && !e.repeat) { back(); return; } if (!flying()) return;
@@ -2040,7 +2052,8 @@ addEventListener('gamepaddisconnected', () => { IN.keys.v.clear(); IN.gx = IN.gy
 const back = () => { flying() ? pause() : !$('letter').classList.contains('gone') ? closeLetter() : G_.state === 'pause' && resume(); };
 function menuMove(dx, dy) {                        // the nearest button in that direction
   const box = !$('letter').classList.contains('gone') ? $('letter') : G_.state === 'title' ? $('title') : $('pause'), all = [...box.querySelectorAll('button')].filter(b => !b.disabled && b.offsetParent), cur = all.includes(document.activeElement) ? document.activeElement : null; let best = cur ? null : all[0], bs = 1e9;
-  if (cur) { const r = cur.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; for (const b of all) { if (b === cur) continue; const q = b.getBoundingClientRect(), u = q.left + q.width / 2 - x, v = q.top + q.height / 2 - y, f = u * dx + v * dy, s = Math.abs(u * dy) + Math.abs(v * dx); if (f > 6 && f + s * 1.6 < bs) { bs = f + s * 1.6; best = b; } } } best?.focus(); best?.scrollIntoView({ block: 'nearest' }); document.body.classList.add('padnav');
+  if (cur) { const r = cur.getBoundingClientRect(); for (const b of all) { if (b === cur) continue; const q = b.getBoundingClientRect(), f = dx > 0 ? q.left - r.right : dx < 0 ? r.left - q.right : dy > 0 ? q.top - r.bottom : r.top - q.bottom, side = dx ? Math.max(0, q.top - r.bottom, r.top - q.bottom) : Math.max(0, q.left - r.right, r.left - q.right); if (f < -6) continue; const v = f + side * 2 + Math.abs(dx ? q.top - r.top : q.left - r.left) * .05; if (v < bs) { bs = v; best = b; } } }
+  best?.focus(); best?.scrollIntoView({ block: 'nearest' }); document.body.classList.add('padnav');
 }
 function pollPad(dt) {
   const list = pads(); if (!list.length) return; const live = p => p.buttons.some(b => b.pressed) || p.axes.some(a => Math.abs(a) > .35); let p = list.find(q => q.index === PAD.id) || list[0]; if (!live(p)) p = list.find(live) || p; if (p.index !== PAD.id) { PAD.id = p.index; PAD.was = []; } PAD.pad = p; PAD.brand = brandOf(p.id);
@@ -2062,20 +2075,30 @@ function pollPad(dt) {
 }
 
 // ═══ MENUS ═══════════════════════════════════════════════════════════
-const code = k => G_.codes.has(k) ? k : '•'.repeat(k.length);
+// commands wear spoiler tags: press once to peek, press again to use
+const CMDS = [['F22NOW', 'Fly the F‑22', 'D‑pad right'], ['C152NOW', 'Fly the Cessna 152', 'D‑pad left'], ['BIPEDAL', 'Get out and walk', 'D‑pad down'], ['EYEINTHESKY', 'Free camera', 'D‑pad up'], ['AMHERE', 'A giant face in the sky', 'Both sticks in']];
+try { for (const k of JSON.parse(localStorage.getItem('da-codes') || '[]')) if (k in CODES) G_.codes.add(k); } catch { }
+function commands(focus) {
+  const pad = tab === 'pad'; $('cHow').textContent = pad ? `Press ${B('a')} on a hidden one to reveal it, and again to use it. The shortcuts work while playing.` : 'Click a hidden one to reveal it, and again to use it. Or type the word while playing.';
+  $('cmds').replaceChildren(...CMDS.map(([k, what, dpad]) => {
+    const b = document.createElement('button'), l = document.createElement('b'), known = G_.codes.has(k), r = document.createElement(known ? 'span' : 'i'); b.className = known ? '' : 'hid';
+    if (pad || known) l.textContent = pad ? dpad : k; else { l.style.display = 'none'; b.style.gridTemplateColumns = '1fr'; } if (known) r.textContent = pad ? `${what} (${k})` : what; b.setAttribute('aria-label', known ? `${k}: ${what}. Press to use` : `Hidden command${pad ? ', ' + dpad : ''}. Press to reveal`);
+    b.append(l, r); b.onclick = e => { if (G_.codes.has(k)) { resume(e); cast(k); } else { learn(k); commands(k); } }; if (focus === k) setTimeout(() => b.focus({ preventScroll: true })); return b;
+  }));
+}
 let tab = 'keys';
 function controls() {
-  const jet = P.kind === 'f22', m = EYE.on ? 'eye' : walking() ? 'walk' : 'fly', first = jet ? 'Cannon (hold)' : 'Flour bomb', all = Object.keys(CODES).map(code).join('  ');
+  const jet = P.kind === 'f22', m = EYE.on ? 'eye' : walking() ? 'walk' : 'fly', first = jet ? 'Cannon (hold)' : 'Flour bomb';
   const rows = tab === 'pad' ? {
     fly: [['Left stick', 'Steer'], [`${B('rt')}, ${B('lt')}`, jet ? 'Throttle; hold past full for afterburner' : 'Throttle'], [B('a'), first], [B('b'), jet ? 'Missile; wait for the red box to home' : 'Flour bomb'], [`${B('lb')}, ${B('rb')}`, jet ? 'Barrel roll' : 'Bank hard'], [B('x'), 'Extra power'], ['Right stick', 'Look around'], [B('y'), 'View distance']],
     walk: [['Left stick', 'Walk'], ['Right stick', 'Look'], [B('a'), 'Jump'], [`${B('x')} or ${B('lt')}`, 'Run'], [`${B('b')} or ${B('rt')}`, 'Throw flour'], [B('y'), 'View distance']],
     eye: [['Left stick', 'Move'], ['Right stick', 'Look'], [`${B('rt')}, ${B('lt')}`, 'Up, down'], [`${B('a')} or ${B('x')}`, 'Fifty times faster'], [`${B('lb')}, ${B('rb')}`, 'Slower, faster']],
-  }[m].concat([['D‑pad left, right', 'Cessna, F‑22'], ['D‑pad down, up', 'On foot, free camera'], ['Both sticks in', 'Company'], [B('st'), 'Pause']]) : {
-    fly: [['Move, WASD, arrows', 'Steer toward the ring'], ['Scroll, or E and Q', jet ? 'Throttle; past full is afterburner' : 'Throttle'], ['Click, or X', first], [jet ? 'Right or two‑finger click, Space' : 'Right click, Space', jet ? 'Missile; wait for the red box to home' : 'Flour bomb'], ['Z and C', jet ? 'Barrel roll' : 'Bank hard'], ['Shift', 'Extra power'], ['Middle click, or V', 'Centre the ring'], ['Swipe sideways, or , and .', 'Look around'], ['Pinch, or Tab', 'View distance']],
+  }[m].concat([['D‑pad', 'Commands, listed on this page'], [B('st'), 'Pause']]) : {
+    fly: [['Move, WASD, arrows', 'Steer toward the ring'], ['Scroll, or E and Q', jet ? 'Throttle; past full is afterburner' : 'Throttle'], ['Click, or X', first], [jet ? 'Right or two‑finger click, Space' : 'Right click, Space', jet ? 'Missile; wait for the red box to home' : 'Flour bomb'], ['Z and C', jet ? 'Barrel roll' : 'Bank hard'], ['Shift', 'Extra power'], ['Middle click, or V', 'Centre the ring'], ['Swipe sideways, or < and >', 'Look around'], ['Pinch, or Tab', 'View distance']],
     walk: [['WASD', 'Walk'], ['Move, or left and right arrows', 'Look'], ['Shift', 'Run'], ['Space', 'Jump'], ['Click', 'Throw flour'], ['Scroll, or Tab', 'View distance']],
     eye: [['WASD or arrows', 'Move'], ['Move', 'Look'], ['E and Q', 'Up, down'], ['Shift', 'Fifty times faster'], ['Scroll', 'Cruising speed']],
-  }[m].concat([['Typed at any time', all]]);
-  $('ctl').replaceChildren(...rows.map(r => { const t = document.createElement('tr'); r.forEach(x => { const d = document.createElement('td'); d.textContent = x; t.append(d); }); return t; })); $('tKeys').setAttribute('aria-pressed', tab === 'keys'); $('tPad').setAttribute('aria-pressed', tab === 'pad');
+  }[m].concat([['Esc', 'Pause']]);
+  $('ctl').replaceChildren(...rows.map(r => { const t = document.createElement('tr'); r.forEach(x => { const d = document.createElement('td'); d.textContent = x; t.append(d); }); return t; })); $('tKeys').setAttribute('aria-pressed', tab === 'keys'); $('tPad').setAttribute('aria-pressed', tab === 'pad'); commands();
 }
 $('tKeys').onclick = () => { tab = 'keys'; controls(); }; $('tPad').onclick = () => { tab = 'pad'; controls(); };
 function hush() { G_.state = 'pause'; letGo(); IN.down = false; P.firing = false; IN.keys.clear(); document.body.classList.remove('flying'); $('say').style.opacity = 0; if (SND.ctx) SND.ctx.suspend(); }

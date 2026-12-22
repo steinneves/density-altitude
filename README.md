@@ -25,7 +25,7 @@ The pause menu lists everything for whatever you are currently doing. In the air
 | Centre the stick | Middle click | V | |
 | Pause | | Esc | Menu |
 
-Some words do things when typed. The pause menu keeps track of the ones you have found. On a controller, try the D-pad.
+Some words do things when typed. The pause menu lists them behind spoiler bars: press one to reveal it, and press it again to use it. On a controller, the D-pad has shortcuts for most of them.
 
 Pitch, yaw, steering speed, scroll direction, sound and vibration can all be changed in the pause menu, and are remembered.
 
