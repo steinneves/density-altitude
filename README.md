@@ -6,27 +6,49 @@ A small 3D flying game about a small aeroplane, and one that isn't. Made by Clau
 
 **Play it:** https://steinneves.github.io/density-altitude/
 
-Built for a Mac trackpad and tuned with M1 graphics in mind. It needs a desktop browser with WebGL 2 and a keyboard.
+Plays with a trackpad, a mouse, a keyboard or a controller. It needs a browser with WebGL 2, and it lowers its own resolution when the frame rate drops.
 
 ## Controls
 
-| Input | Cessna 152 | The other one |
-|---|---|---|
-| Slide one finger | Steer toward the ring | Same |
-| Scroll two fingers | Throttle | Throttle, then afterburner |
-| Press | Flour bomb | Cannon (hold) |
-| Two-finger click, or Space | Flour bomb | Missile |
-| Swipe sideways, pinch | Look around, zoom | Same |
-| Arrow keys, Shift | Steer, extra power | Same |
-| Tab | View distance | Same |
-| Esc | Pause, settings, credits | Same |
+The pause menu lists everything for whatever you are currently doing. In the air:
 
-Some words do things when typed in the air. The pause menu keeps track of the ones you have found.
+| | Trackpad or mouse | Keyboard | Controller (Xbox names) |
+|---|---|---|---|
+| Steer | Move | WASD or arrows | Left stick |
+| Throttle | Scroll | E and Q | RT and LT |
+| Flour bomb, or cannon | Click | X | A |
+| Missile | Right click or two-finger click | Space | B |
+| Barrel roll | Ring to the edge | Z and C | LB and RB |
+| Extra power | | Shift | X |
+| Look around | Swipe sideways | , and . | Right stick |
+| View distance | Pinch | Tab | Y |
+| Centre the stick | Middle click | V | |
+| Pause | | Esc | Menu |
+
+Some words do things when typed. The pause menu keeps track of the ones you have found. On a controller, try the D-pad.
+
+Pitch, yaw, steering speed, scroll direction, sound and vibration can all be changed in the pause menu, and are remembered.
+
+## Controllers and handhelds
+
+Any controller your browser reports with the standard gamepad layout should work, including Xbox, PlayStation and Switch Pro pads. Press a button once after the page loads so the browser notices it.
+
+**ROG Ally:** open Command Center and set Control Mode to Gamepad. Otherwise Windows treats the sticks as a mouse in the browser. That works too, but less well.
+
+**Steam Deck:** Chrome and Edge from the Discover store need permission to see the controls. In Desktop Mode, open Konsole and run the line for your browser:
+
+```
+flatpak --user override --filesystem=/run/udev:ro com.google.Chrome
+flatpak --user override --filesystem=/run/udev:ro com.microsoft.Edge
+```
+
+Then add the browser to Steam as a non-Steam game and choose the "Gamepad with Mouse Trackpad" controller layout. [Microsoft documents the same steps for Edge](https://support.microsoft.com/en-us/edge/xbox-cloud-gaming-in-microsoft-edge-with-steam-deck).
 
 ## Good to know
 
 - Every few minutes the world shifts into bright, saturated, slowly moving colour. "Psychedelia: gentle" in the pause menu softens it, and it is the default if your system asks for reduced motion.
 - Nearly everything can be knocked down. "Rebuild the island" puts it back.
+- The sea does end somewhere.
 
 ## How it is made
 
