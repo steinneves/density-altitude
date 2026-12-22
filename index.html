@@ -6,7 +6,7 @@
 <meta name="claude:search" content="A 3D flying game for trackpad, mouse, keyboard or controller. You fly a Cessna 152 over a generated island with mountains, a city, farms and a volcano, or an F-22 whose cannon and missiles knock down buildings, trees and terrain. You can also walk around on foot or roam with a free camera. Every few minutes the natural-looking world shifts into slow psychedelic colour and back. Also: flight simulator, destructible sandbox.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&family=Homemade+Apple&family=Shrikhand&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&family=Caveat:wght@600&family=Homemade+Apple&family=Shrikhand&display=swap">
 <style>
 /* Livery: a 1977 Cessna brochure. White paint, three stripes, big sky. */
 :root{color-scheme:dark;--sky:#1d5f94;--white:#fff;--tan:#e8502a;--gold:#f6a62c;--brown:#6b2a1c;--ink:#1b1413;
@@ -126,8 +126,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 @keyframes drop{0%{transform:translateY(-110vh) rotate(-16deg)}45%{transform:translateY(-34vh) rotate(9deg)}75%{transform:translateY(-6vh) rotate(-5deg)}100%{transform:rotate(-1.4deg)}}
 .sheet>div{padding:clamp(20px,5vw,44px);background:linear-gradient(transparent 49.7%,rgba(120,95,50,.16) 50%,transparent 51.2%),#fdf8ea}
 .sheet svg{display:block;width:176px;margin:0 0 18px auto}
-.sheet p{font:400 clamp(20px,3.6vw,27px)/1.95 "Homemade Apple","Bradley Hand","Segoe Print",cursive;margin:0 0 .5em}
-.sheet .sg{text-align:right;margin:1em 0 0}
+.sheet p{font:600 clamp(28px,5vw,38px)/1.35 Caveat,"Bradley Hand","Segoe Print",cursive;margin:0 0 .5em}
+.sheet .sg{text-align:right;margin:.7em 0 0}
 #lOk{margin-top:22px;min-height:46px;padding:0 22px;border-radius:4px;background:#2b4f94;color:#fff}#lOk:hover{background:#3a63b3}
 </style>
 <section id="letter" class="gone" role="dialog" aria-label="A letter">
@@ -2147,7 +2147,7 @@ async function load() {
   const G1 = [[buildTerrain, 0, .5], [plantTrees, .5, .75], [buildThings, .75, .85], [buildFace, .85, .97]]; let li = 0, t0 = performance.now();
   resize();
   for (const [fn, a, b] of G1) { let k = 0; for (const p of fn()) { k = typeof p === 'number' ? p : Math.min(1, k + .06); if (performance.now() - t0 > 40) { const v = lerp(a, b, k); bar_.style.width = v * 100 + '%'; $('go').textContent = LINES[Math.min(LINES.length - 1, v * LINES.length | 0)]; await tick(); t0 = performance.now(); } } if (fn === buildTerrain) { planRoads(); paintRoads(); } }
-  try { await Promise.race([Promise.all([document.fonts.load('700 40px Archivo'), document.fonts.load('italic 700 40px Archivo')]), new Promise(r => setTimeout(r, 1500))]); } catch { }
+  try { await Promise.race([Promise.all([document.fonts.load('700 40px Archivo'), document.fonts.load('italic 700 40px Archivo'), document.fonts.load('600 38px Caveat'), document.fonts.load('50px "Homemade Apple"')]), new Promise(r => setTimeout(r, 1500))]); } catch { }
   PLANES.cessna = makeCessna(); PLANES.f22 = makeRaptor(); PLANES.walk = makeWalker(); mslG = mslGeo(); mslM = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5 })); flG = lumpy(.34, 1, .3, 2); flM = patch(new THREE.MeshStandardMaterial({ color: '#efe6d2', roughness: 1 }));
   makeCables(); scene.add(sky, terrain, sea, forest, ...stunt, blocks, houses, debris, tracer, clouds, smoke, fire, gulls(), face, ...ribs, PLANES.cessna.g, PLANES.f22.g, PLANES.walk.g, desk);
   setPlane('cessna'); titlePos(); G_.state = 'title'; updateSun(0);
